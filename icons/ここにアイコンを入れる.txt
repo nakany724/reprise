@@ -1,0 +1,7 @@
+このフォルダに、各SNSの公式アイコンを入れる（SVGでもPNGでもよい。名前はこのとおり）
+instagram.svg または instagram.png
+x.svg または x.png
+youtube.svg または youtube.png
+tiktok.svg または tiktok.png
+PNGは、背景が透明で、たて・よこ96ピクセル以上の正方形がよい。
+アイコンがないSNSは、文字だけのボタンになる。
