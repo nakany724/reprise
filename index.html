@@ -29,6 +29,63 @@ h2+p{margin-top:14px;font-size:15px;line-height:1.6;color:var(--sub)}
 @keyframes up{from{opacity:0;transform:translateY(30px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>
+// ==== アクセスの数え方（Googleアナリティクス）。本番のサイトだけに入れる ====
+(function () {
+  var ID = 'G-DG001WCPBW';
+  // 短い合言葉（?c=po001）を名札（utm_～）に戻す。頭の2文字が置く場所。/go/ と流入分析シートの「名札」タブと同じ
+  var TAG = {
+    po: ['poster', 'qr'], fl: ['flyer', 'qr'], pr: ['print', 'qr'],
+    xs: ['x', 'social'], xo: ['x', 'social'], ig: ['instagram', 'social'],
+    tt: ['tiktok', 'social'], yt: ['youtube', 'social'], fb: ['facebook', 'social'],
+    ln: ['line', 'message'], mb: ['member', 'social'], cf: ['campfire', 'referral'],
+    md: ['media', 'referral'], pt: ['partner', 'referral'], ms: ['message', 'direct'],
+    ot: ['other', 'other']
+  };
+  var q = new URLSearchParams(location.search), c = (q.get('c') || '').toLowerCase();
+  if (c && !q.get('utm_source')) {
+    var t = TAG[c.slice(0, 2)] || ['other', 'other'];
+    q.delete('c');
+    q.set('utm_source', t[0]); q.set('utm_medium', t[1]);
+    q.set('utm_campaign', 'reprise2027'); q.set('utm_content', c);
+    history.replaceState(null, '', location.pathname + '?' + q.toString() + location.hash);
+  }
+  // 名札をおぼえておいて、チケット（BASE）へ引き継ぐ
+  var KEY = 'reprise-utm';
+  try {
+    var m = {};
+    q.forEach(function (v, k) { if (/^utm_/.test(k)) m[k] = v; });
+    if (m.utm_source) sessionStorage.setItem(KEY, JSON.stringify(m));
+  } catch (e) {}
+
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  gtag('js', new Date());
+  gtag('config', ID);
+  var s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ID;
+  document.head.appendChild(s);
+
+  // チケット（BASE）のボタンを押した数。どこのボタンかも残す
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href*="osarikazuki.official.ec"]');
+    if (!a) return;
+    var sec = a.closest('[data-sec]'), page = a.closest('[id$="-all"]');
+    gtag('event', 'ticket_click', {
+      button_place: a.closest('header') ? 'ヘッダー' : sec ? sec.dataset.sec : page ? page.id : 'そのほか'
+    });
+    try {
+      var n = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+      if (n) {
+        var u = new URL(a.href);
+        for (var k in n) if (!u.searchParams.has(k)) u.searchParams.set(k, n[k]);
+        a.href = u.toString();
+      }
+    } catch (e2) {}
+  }, true);
+})();
+</script>
 </head>
 <body>
 <!-- 手書きのロゴ（左上と、幕の題名で使う） -->
@@ -278,7 +335,7 @@ h2.ja{font:500 clamp(30px,4.6vw,60px)/1.35 var(--jp);letter-spacing:.01em;text-w
 <section class="band ln" id="line" data-sec="LINE"><div><h2>LINE</h2><p>整理番号の登録、優先席のお申し込み、最新のお知らせは、長利和季の公式LINEで受け付けています。</p></div><a class="btn" data-btn href="https://lin.ee/6FQPBFk">友だちに追加する</a></section>
 </main>
 <footer><a href="https://www.instagram.com/osari_kazuki/">Instagram</a><a href="https://x.com/osari_kazuki">X</a><a href="https://youtube.com/@osari_kazuki">YouTube</a><a href="https://www.tiktok.com/@osarikazuki">TikTok</a><button id="again">もう一度幕明け</button>
-<p>© OSARIKAZUKI</p></footer>
+<p><small>このサイトでは、アクセスの傾向を知るためにGoogleアナリティクス（Cookie）を使っています。</small><br>© OSARIKAZUKI</p></footer>
 </div>
 
 <script>

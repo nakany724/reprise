@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>移動しています｜長利和季 エンターテイナー Reprise</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fff;color:#0d0d1a;text-align:center;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+p{font-size:14px;line-height:2;color:#666}
+a{color:#d62e44}
+</style>
+</head>
+<body>
+<main><p>移動しています…<br><a id="go" href="https://reprise.osarikazuki.live/">すすまないときは、こちら</a></p></main>
+<script>
+(function () {
+  // Google アナリティクスの測定ID（G- から始まる）。空のあいだは数えずにすぐ移動する
+  var GA_ID = 'G-DG001WCPBW';
+  // 行き先（流入分析シートの「行き先」タブと同じ合言葉）。URLが空のものは特設サイトへ
+  var TO = {
+    site: 'https://reprise.osarikazuki.live/',
+    ticket: 'https://osarikazuki.official.ec/items/167997516',
+    line: 'https://lin.ee/6FQPBFk',
+    youtube: 'https://youtube.com/@osari_kazuki',
+    instagram: 'https://www.instagram.com/osari_kazuki/',
+    x: 'https://x.com/osari_kazuki',
+    tiktok: 'https://www.tiktok.com/@osarikazuki',
+    campfire: ''
+  };
+  // 名札（utm_～）をそのまま引き継ぐ行き先。BASEにもアナリティクスを入れると、買った人の流入元まで見られる
+  var KEEP = { site: 1, ticket: 1 };
+
+  // 短い合言葉（?c=po001）を名札に戻す。頭の2文字が置く場所（流入分析シートの「名札」タブと同じ）
+  var TAG = {
+    po: ['poster', 'qr'], fl: ['flyer', 'qr'], pr: ['print', 'qr'],
+    xs: ['x', 'social'], xo: ['x', 'social'], ig: ['instagram', 'social'],
+    tt: ['tiktok', 'social'], yt: ['youtube', 'social'], fb: ['facebook', 'social'],
+    ln: ['line', 'message'], mb: ['member', 'social'], cf: ['campfire', 'referral'],
+    md: ['media', 'referral'], pt: ['partner', 'referral'], ms: ['message', 'direct'],
+    ot: ['other', 'other']
+  };
+  var q = new URLSearchParams(location.search);
+  var c = (q.get('c') || '').toLowerCase();
+  if (c && !q.get('utm_source')) {
+    var t = TAG[c.slice(0, 2)] || ['other', 'other'];
+    q.set('utm_source', t[0]); q.set('utm_medium', t[1]);
+    q.set('utm_campaign', 'reprise2027'); q.set('utm_content', c);
+    q.delete('c');
+    history.replaceState(null, '', location.pathname + '?' + q.toString());
+  }
+  var key = q.get('to') || 'site';
+  var ok = Object.prototype.hasOwnProperty.call(TO, key) && TO[key];
+  var dest = ok ? TO[key] : TO.site;
+  if (!ok || KEEP[key]) {
+    var u = new URL(dest);
+    q.forEach(function (v, k) { if (/^utm_/.test(k)) u.searchParams.set(k, v); });
+    dest = u.toString();
+  }
+  document.getElementById('go').href = dest;
+
+  var done = false;
+  function go() { if (done) return; done = true; location.replace(dest); }
+  if (!GA_ID) { go(); return; }
+
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { dataLayer.push(arguments); }
+  gtag('js', new Date());
+  gtag('config', GA_ID);
+  gtag('event', 'go_link', {
+    link_to: key,
+    link_code: q.get('utm_content') || '',
+    event_callback: go,
+    event_timeout: 1500
+  });
+  var s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+  s.onerror = go;
+  document.head.appendChild(s);
+  setTimeout(go, 2000);
+})();
+</script>
+</body>
+</html>
