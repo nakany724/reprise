@@ -40,7 +40,7 @@ h2+p{margin-top:14px;font-size:15px;line-height:1.6;color:var(--sub)}
     tt: ['tiktok', 'social'], yt: ['youtube', 'social'], fb: ['facebook', 'social'],
     ln: ['line', 'message'], mb: ['member', 'social'], cf: ['campfire', 'referral'],
     md: ['media', 'referral'], pt: ['partner', 'referral'], ms: ['message', 'direct'],
-    ot: ['other', 'other']
+    nf: ['nfc', 'tag'], ot: ['other', 'other']
   };
   var q = new URLSearchParams(location.search), c = (q.get('c') || '').toLowerCase();
   if (c && !q.get('utm_source')) {
@@ -66,6 +66,12 @@ h2+p{margin-top:14px;font-size:15px;line-height:1.6;color:var(--sub)}
   s.async = true;
   s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ID;
   document.head.appendChild(s);
+
+  // 幕を開けた数（音ありか音なしか）
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#open,#quiet');
+    if (b) gtag('event', 'makuake', { sound: b.id === 'open' ? 'あり' : 'なし' });
+  }, true);
 
   // サイトの一番下にある、長利和季のSNSへのリンクを押した数
   document.addEventListener('click', function (e) {
@@ -444,9 +450,9 @@ if(G){const mk=(k,src)=>{const h=G.createShader(k);G.shaderSource(h,src);G.compi
 const SHEET_URL='https://script.google.com/macros/s/AKfycbw8yGO4GGD5OA8fS0zSwskmlhwFf8mMAze_J8j0nRkMTIb7G3xD5r4e2sDmCSjF44O2iA/exec';      // 公開するとき、更新シートのURL（ウェブアプリ）を入れる
 const PREVIEW=false;      // 見本用。公開前の原稿や空の枠も見せる。公開するときは false
 // 幕明けは1週間に1回だけ。7日以内にもう一度来た人には、幕をとばして音なしで見せる（下の「もう一度幕明け」でいつでも見られる）
-// 見本（PREVIEW）では毎回出す。アドレスの最後に ?makuake をつけると、いつでも幕から始まる
+// 見本（PREVIEW）では毎回出す。アドレスの最後に ?makuake をつけると、いつでも幕から始まる。ポスターなど紙のQRから来た人も、毎回幕から
 {let t=0;try{t=+localStorage.getItem('reprise-makuake')||0}catch(e){}
- if(!PREVIEW&&!/[?&]makuake/.test(location.search)&&Date.now()-t<WEEK&&!/^#(news|songs|live|diary)-/.test(location.hash)){raise(true);roll(false)}}
+ if(!PREVIEW&&!/[?&](makuake|utm_medium=qr)/.test(location.search)&&Date.now()-t<WEEK&&!/^#(news|songs|live|diary)-/.test(location.hash)){raise(true);roll(false)}}
 let DATA={};
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),web=u=>/^https?:\/\//.test(u||'')?esc(u):'';
 const md=d=>`${+d.slice(5,7)}.${+d.slice(8,10)}`,d=new Date(),today=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
