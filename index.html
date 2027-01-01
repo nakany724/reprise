@@ -389,7 +389,7 @@ const v=$('#bg'),hero=$('.hero'),SP='<path d="M3 9.2v5.6h3.6L11.6 19V5L6.6 9.2z"
 // 流れる歌詞を消す・出す（次に来たときも同じにする）
 let noTel=false;try{noTel=localStorage.getItem('reprise-telop')==='off'}catch(e){}
 const tel=()=>{root.classList.toggle('notel',noTel);mark($('#tel'),noTel?'歌詞を出す':'歌詞を消す','<path class="l" d="M5.5 8h13M5.5 12h9M5.5 16h11"/>'+(noTel?'<path class="l" d="M4.5 4.5l15 15"/>':''))};tel();
-$('#tel').onclick=()=>{noTel=!noTel;try{localStorage.setItem('reprise-telop',noTel?'off':'on')}catch(e){}tel()};
+$('#tel').onclick=()=>{noTel=!noTel;try{localStorage.setItem('reprise-telop',noTel?'off':'on')}catch(e){}if(noTel)$('#words').replaceChildren();tel()};   // 消すときは流れている歌詞も片づける（止まったまま残って、出し直したときに重なるため）
 const roll=sound=>{if(root.classList.contains('novid'))return;v.currentTime=0;v.muted=!sound;v.play().catch(()=>{v.muted=true;return v.play()}).catch(()=>{}).finally(ui)};
 const shape=()=>hero.classList.toggle('tall',v.videoHeight>v.videoWidth),lost=()=>root.classList.add('novid');
 v.onloadedmetadata=shape;v.onerror=lost;
@@ -620,7 +620,7 @@ page.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b){old
 const box=$('#words'),SPOT={pc:[[5,11],[33,7],[47,27],[60,15],[50,50],[62,66],[41,76]]};
 let bag=[],from,lastSpot='',shown=0;
 const word=()=>{const W=DATA.words||[],sp=innerWidth<=760;
- if(!W.length||document.hidden||main.hidden||held||root.classList.contains('closed')||scrollY>hero.offsetHeight*.6||box.childElementCount>=(sp?1:2))return;
+ if(!W.length||document.hidden||main.hidden||held||root.classList.contains('closed')||root.classList.contains('notel')||scrollY>hero.offsetHeight*.6||box.childElementCount>=(sp?1:2))return;
  if(from!==W){bag=[];from=W}if(!bag.length)bag=[...W].sort(()=>Math.random()-.5);
  const w=bag.pop();if([...box.children].some(e=>e.dataset.t===w.text))return;   // 同じ言葉を二重に出さない
  const a=document.createElement('a'),i=(DATA.songs||[]).findIndex(q=>q.name===w.song&&!q.ph),g=w.url||(i>=0&&urls(DATA.songs[i].listen)[0])||'',u=/^https?:/.test(g)?g:'';
