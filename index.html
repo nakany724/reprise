@@ -70,7 +70,20 @@ h2+p{margin-top:14px;font-size:15px;line-height:1.6;color:var(--sub)}
   // 幕を開けた数（音ありか音なしか）
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('#open,#quiet');
-    if (b) gtag('event', 'makuake', { sound: b.id === 'open' ? 'あり' : 'なし' });
+    var v = document.getElementById('bg');
+    if (b) gtag('event', 'makuake', {
+      sound: b.id === 'open' ? 'あり' : 'なし',
+      video: v ? (v.getAttribute('src') || '').replace(/\.mp4$/, '') : ''
+    });
+  }, true);
+
+  // 幕明けしないときに流れたサビの映像と、その曲名を押した数
+  addEventListener('reprise-sabi', function (e) {
+    gtag('event', 'sabi_view', { song: e.detail.song, video: e.detail.video });
+  });
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('#now');
+    if (a) gtag('event', 'sabi_click', { song: a.dataset.song });
   }, true);
 
   // サイトの一番下にある、長利和季のSNSへのリンクを押した数
@@ -157,7 +170,7 @@ header .btn{min-height:44px;padding:0 22px;font-size:15px}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#000c,#0007 34%,#0000 72%),linear-gradient(90deg,#0009,#0000 62%)}
 .hero div{position:relative;z-index:1;flex:1;padding:40px 20px clamp(40px,6vw,84px) max(5vw,20px)}
 .hero nav{position:absolute;z-index:2;right:max(5vw,20px);top:20px;display:flex;gap:10px}.novid .hero nav,.novid #note,.novid #quiet{display:none}
-.hero nav button{display:grid;place-items:center;width:46px;height:46px;padding:0;border:1px solid #ffffffb3;border-radius:50%;background:#0006;color:#fff;cursor:pointer;transition:background .25s,color .25s}.hero nav svg{width:22px;height:22px;fill:currentColor}.hero nav svg .l{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}@media(hover:hover){.hero nav button:hover{background:#fff;color:#0b0b0b}}.hero :focus-visible{outline-color:#fff}
+.hero nav button{display:grid;place-items:center;width:46px;height:46px;padding:0;border:1px solid #ffffffb3;border-radius:50%;background:#0006;color:#fff;cursor:pointer;transition:background .25s,color .25s}.hero nav svg{width:22px;height:22px;fill:currentColor}#now{position:absolute;z-index:3;left:max(5vw,20px);top:20px;display:flex;flex-direction:column;justify-content:center;max-width:calc(100% - max(10vw,40px) - 114px);min-height:46px;padding:5px 18px;border:1px solid #ffffffb3;border-radius:24px;background:#0006;color:#fff;line-height:1.35;text-decoration:none;transition:background .25s,color .25s}#now[hidden],.novid #now{display:none}#now small{font-size:11px;opacity:.8}#now span{overflow:hidden;font-size:14px;white-space:nowrap;text-overflow:ellipsis}#now span::before{content:"♪ "}#now span::after{content:"　›"}#now:hover{background:#fff;color:#0b0b0b}.hero nav svg .l{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}@media(hover:hover){.hero nav button:hover{background:#fff;color:#0b0b0b}}.hero :focus-visible{outline-color:#fff}
 @media(min-aspect-ratio:1/1){.hero.tall video{inset:0 max(5vw,20px) 0 auto;width:auto}.hero.tall nav{top:auto;bottom:clamp(40px,6vw,84px);right:auto;left:max(42vw,400px)}}
 /* 歌詞のテロップ。ふわっと出て、ふわっと消える */
 #words{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
@@ -221,6 +234,7 @@ dialog[open]{animation:up .45s ease}.pop{display:grid;grid-template-columns:minm
   <svg id="kv" viewBox="0 0 900 900" preserveAspectRatio="xMidYMax slice" role="img" aria-label="ステージの鍵盤とマイクの向こうに、手をあげるお客さんが広がる絵"></svg>
   <div id="words" aria-hidden="true"></div>
   <nav aria-label="背景の動画"><button id="snd"></button><button id="stp"></button></nav>
+  <a id="now" href="#songs-all" hidden><small>いま流れている曲</small><span></span></a>
 </section>
 
 <style>
@@ -367,17 +381,43 @@ const roll=sound=>{if(root.classList.contains('novid'))return;v.currentTime=0;v.
 const shape=()=>hero.classList.toggle('tall',v.videoHeight>v.videoWidth),lost=()=>root.classList.add('novid');
 v.onloadedmetadata=shape;v.onerror=lost;
 // 流す動画の一覧。rate＝出る割合（例：70と30なら、70%と30%）。行を足すと動画が増える
-const videos=[
- {file:'hero.mp4',image:'hero.jpg',rate:100},
-];
-const pick=()=>{let n=Math.random()*videos.reduce((a,x)=>a+x.rate,0);const x=videos.find(x=>(n-=x.rate)<0)||videos[0];if(v.getAttribute('src')!==x.file){v.poster=x.image;v.src=x.file}};pick();
+// makuake＝幕明けするとき（『エンターテイナー』）／sabi＝幕明けしないとき（1週間以内にまた来た人。曲のサビ）
+// sabi は song に曲名（楽曲シートの曲名と同じ）を書くと、左上に曲名が出て、押すとその曲の紹介に飛ぶ。sabi が空なら makuake から選ぶ
+const videos={makuake:[
+ {file:'hero.mp4',image:'hero.jpg',rate:70},   // 2026年のライブ
+ {file:'hero2.mp4',image:'hero2.jpg',rate:30},  // 『エンターテイナー』（約33秒）
+],sabi:[
+ // サビの映像ここから
+ {file:'sabi-02.mp4',image:'sabi-02.jpg',song:'cigarette',rate:1},
+ {file:'sabi-03.mp4',image:'sabi-03.jpg',song:'いらない',rate:1},
+ {file:'sabi-04.mp4',image:'sabi-04.jpg',song:'camellia',rate:1},
+ {file:'sabi-05.mp4',image:'sabi-05.jpg',song:'night blue',rate:1},
+ {file:'sabi-06.mp4',image:'sabi-06.jpg',song:'寝室の幽霊',rate:1},
+ {file:'sabi-07.mp4',image:'sabi-07.jpg',song:'約束',rate:1},
+ {file:'sabi-08.mp4',image:'sabi-08.jpg',song:'おやすみ',rate:1},
+ {file:'sabi-09.mp4',image:'sabi-09.jpg',song:'賽を投げろ',rate:1},
+ {file:'sabi-10.mp4',image:'sabi-10.jpg',song:'candle',rate:1},
+ {file:'sabi-11.mp4',image:'sabi-11.jpg',song:'Music Worker',rate:1},
+ {file:'sabi-12.mp4',image:'sabi-12.jpg',song:'唄うたいの歌',rate:1},
+ {file:'sabi-13.mp4',image:'sabi-13.jpg',song:'いつか光を失くしても',rate:1},
+ {file:'sabi-14.mp4',image:'sabi-14.jpg',song:'スポットライト',rate:1},
+ {file:'sabi-16.mp4',image:'sabi-16.jpg',song:'スピードスター',rate:1},
+ // サビの映像ここまで
+]};
+let now=null;const NOW=$('#now');
+const pick=pool=>{const L=videos[pool]&&videos[pool].length?videos[pool]:videos.makuake;let n=Math.random()*L.reduce((a,x)=>a+x.rate,0);const x=L.find(x=>(n-=x.rate)<0)||L[0];now=x;
+ if(v.getAttribute('src')!==x.file){v.poster=x.image;v.src=x.file}
+ NOW.hidden=!x.song;NOW.querySelector('span').textContent=x.song||'';NOW.dataset.song=x.song||'';
+ if(x.song)dispatchEvent(new CustomEvent('reprise-sabi',{detail:{song:x.song,video:x.file.replace(/\.mp4$/,'')}}))};
+// 曲名を押したら、その曲の紹介へ（楽曲シートにない曲名なら、曲の一覧へ）
+NOW.onclick=e=>{e.preventDefault();const i=(DATA.songs||[]).findIndex(s=>s.name===now?.song);location.hash=i>=0&&DATA.songs[i].id?DATA.songs[i].id:'songs-all'};
 v.onended=()=>{v.muted=true;v.play().catch(()=>{});ui()};v.onplay=v.onpause=ui;
 $('#snd').onclick=()=>{v.muted=!v.muted;if(v.paused)v.play().catch(()=>{});ui()};
 let held=false;$('#stp').onclick=()=>{held=!v.paused;v.paused?v.play().catch(()=>{}):v.pause()};
 const off=new IntersectionObserver(([e])=>{if(root.classList.contains('closed')||held||!v.muted)return;e.isIntersecting?v.play().catch(()=>{}):v.pause()});off.observe(hero);
 const WEEK=7*864e5,seen=()=>{try{localStorage.setItem('reprise-makuake',Date.now())}catch(e){}};
 $('#open').onclick=()=>{seen();raise(false);roll(true)};$('#quiet').onclick=()=>{seen();raise(false);roll(false)};
-$('#again').onclick=()=>{$('#words').replaceChildren();v.pause();pick();scrollTo(0,0);root.classList.add('fast','closed');site.inert=true;$('#open').focus();drop()};
+$('#again').onclick=()=>{$('#words').replaceChildren();v.pause();pick('makuake');scrollTo(0,0);root.classList.add('fast','closed');site.inert=true;$('#open').focus();drop()};
 // ---- 布の幕（WebGL）。使えない端末では上の簡単な幕のまま ----
 const FS=`precision highp float;uniform vec2 R;uniform float t,o;
 float H(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -452,7 +492,7 @@ const PREVIEW=false;      // 見本用。公開前の原稿や空の枠も見せ
 // 幕明けは1週間に1回だけ。7日以内にもう一度来た人には、幕をとばして音なしで見せる（下の「もう一度幕明け」でいつでも見られる）
 // 見本（PREVIEW）では毎回出す。アドレスの最後に ?makuake をつけると、いつでも幕から始まる。ポスターなど紙のQRから来た人も、毎回幕から
 {let t=0;try{t=+localStorage.getItem('reprise-makuake')||0}catch(e){}
- if(!PREVIEW&&!/[?&](makuake|utm_medium=qr)/.test(location.search)&&Date.now()-t<WEEK&&!/^#(news|songs|live|diary)-/.test(location.hash)){raise(true);roll(false)}}
+ if(!PREVIEW&&!/[?&](makuake|utm_medium=qr)/.test(location.search)&&Date.now()-t<WEEK&&!/^#(news|songs|live|diary)-/.test(location.hash)){pick('sabi');raise(true);roll(false)}else pick('makuake')}
 let DATA={};
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),web=u=>/^https?:\/\//.test(u||'')?esc(u):'';
 const md=d=>`${+d.slice(5,7)}.${+d.slice(8,10)}`,d=new Date(),today=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
