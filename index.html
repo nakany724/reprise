@@ -86,6 +86,14 @@ h2+p{margin-top:14px;font-size:15px;line-height:1.6;color:var(--sub)}
     if (a) gtag('event', 'sabi_click', { song: a.dataset.song });
   }, true);
 
+  // 流れる歌詞を消した・出した数
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#tel');
+    if (b) setTimeout(function () {
+      gtag('event', 'telop_toggle', { state: document.documentElement.classList.contains('notel') ? '消した' : '出した' });
+    }, 0);
+  }, true);
+
   // サイトの一番下にある、長利和季のSNSへのリンクを押した数
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[data-sns]');
@@ -170,7 +178,7 @@ header .btn{min-height:44px;padding:0 22px;font-size:15px}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#000c,#0007 34%,#0000 72%),linear-gradient(90deg,#0009,#0000 62%)}
 .hero div{position:relative;z-index:1;flex:1;padding:40px 20px clamp(40px,6vw,84px) max(5vw,20px)}
 .hero nav{position:absolute;z-index:2;right:max(5vw,20px);top:20px;display:flex;gap:10px}.novid .hero nav,.novid #note,.novid #quiet{display:none}
-.hero nav button{display:grid;place-items:center;width:46px;height:46px;padding:0;border:1px solid #ffffffb3;border-radius:50%;background:#0006;color:#fff;cursor:pointer;transition:background .25s,color .25s}.hero nav svg{width:22px;height:22px;fill:currentColor}#now{position:absolute;z-index:3;left:max(5vw,20px);top:20px;display:flex;flex-direction:column;justify-content:center;max-width:calc(100% - max(10vw,40px) - 114px);min-height:46px;padding:5px 18px;border:1px solid #ffffffb3;border-radius:24px;background:#0006;color:#fff;line-height:1.35;text-decoration:none;transition:background .25s,color .25s}#now[hidden],.novid #now{display:none}#now small{font-size:11px;opacity:.8}#now span{overflow:hidden;font-size:14px;white-space:nowrap;text-overflow:ellipsis}#now span::before{content:"♪ "}#now span::after{content:"　›"}#now:hover{background:#fff;color:#0b0b0b}.hero nav svg .l{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}@media(hover:hover){.hero nav button:hover{background:#fff;color:#0b0b0b}}.hero :focus-visible{outline-color:#fff}
+.hero nav button{display:grid;place-items:center;width:46px;height:46px;padding:0;border:1px solid #ffffffb3;border-radius:50%;background:#0006;color:#fff;cursor:pointer;transition:background .25s,color .25s}.hero nav svg{width:22px;height:22px;fill:currentColor}#now{position:absolute;z-index:3;left:max(5vw,20px);top:20px;display:flex;flex-direction:column;justify-content:center;max-width:calc(100% - max(10vw,40px) - 170px);min-height:46px;padding:5px 18px;border:1px solid #ffffffb3;border-radius:24px;background:#0006;color:#fff;line-height:1.35;text-decoration:none;transition:background .25s,color .25s}#now[hidden],.novid #now,.notel #words{display:none}#now small{font-size:11px;opacity:.8}#now span{overflow:hidden;font-size:14px;white-space:nowrap;text-overflow:ellipsis}#now span::before{content:"♪ "}#now span::after{content:"　›"}#now:hover{background:#fff;color:#0b0b0b}.hero nav svg .l{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}@media(hover:hover){.hero nav button:hover{background:#fff;color:#0b0b0b}}.hero :focus-visible{outline-color:#fff}
 @media(min-aspect-ratio:1/1){.hero.tall video{inset:0 max(5vw,20px) 0 auto;width:auto}.hero.tall nav{top:auto;bottom:clamp(40px,6vw,84px);right:auto;left:max(42vw,400px)}}
 /* 歌詞のテロップ。ふわっと出て、ふわっと消える */
 #words{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
@@ -233,7 +241,7 @@ dialog[open]{animation:up .45s ease}.pop{display:grid;grid-template-columns:minm
   <div><small>2027.6.12 Sat.<br> Sendai PIT</small><h1><em>長利和季 ワンマンライブ</em><span>エンターテイナー</span><span>Reprise</span></h1><p>ありふれた夢を、もっと大きな声で。</p><a class="btn red" data-tk href="#ticket">チケットを見る</a></div>
   <svg id="kv" viewBox="0 0 900 900" preserveAspectRatio="xMidYMax slice" role="img" aria-label="ステージの鍵盤とマイクの向こうに、手をあげるお客さんが広がる絵"></svg>
   <div id="words" aria-hidden="true"></div>
-  <nav aria-label="背景の動画"><button id="snd"></button><button id="stp"></button></nav>
+  <nav aria-label="背景の動画"><button id="tel"></button><button id="snd"></button><button id="stp"></button></nav>
   <a id="now" href="#songs-all" hidden><small>いま流れている曲</small><span></span></a>
 </section>
 
@@ -377,6 +385,10 @@ const raise=fast=>{if(!fast)lift();root.classList.toggle('fast',fast);root.class
 const v=$('#bg'),hero=$('.hero'),SP='<path d="M3 9.2v5.6h3.6L11.6 19V5L6.6 9.2z"/>',mark=(b,name,d)=>{if(b.title===name)return;b.title=name;b.setAttribute('aria-label',name);b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`},
  // 音のマークは「いまの状態」（×＝音が出ていない）、再生のマークは「押すとどうなるか」
  ui=()=>{mark($('#snd'),v.muted?'音を出す':'音を消す',SP+(v.muted?'<path class="l" d="M15.6 9.4l5.2 5.2M20.8 9.4l-5.2 5.2"/>':'<path class="l" d="M15 9.2a4 4 0 010 5.6M17.8 6.4a8 8 0 010 11.2"/>'));mark($('#stp'),v.paused?'再生する':'止める',v.paused?'<path d="M8 5v14l11.5-7z"/>':'<path d="M6.5 5h3.8v14H6.5zM13.7 5h3.8v14h-3.8z"/>')};ui();
+// 流れる歌詞を消す・出す（次に来たときも同じにする）
+let noTel=false;try{noTel=localStorage.getItem('reprise-telop')==='off'}catch(e){}
+const tel=()=>{root.classList.toggle('notel',noTel);mark($('#tel'),noTel?'歌詞を出す':'歌詞を消す','<path class="l" d="M5.5 8h13M5.5 12h9M5.5 16h11"/>'+(noTel?'<path class="l" d="M4.5 4.5l15 15"/>':''))};tel();
+$('#tel').onclick=()=>{noTel=!noTel;try{localStorage.setItem('reprise-telop',noTel?'off':'on')}catch(e){}tel()};
 const roll=sound=>{if(root.classList.contains('novid'))return;v.currentTime=0;v.muted=!sound;v.play().catch(()=>{v.muted=true;return v.play()}).catch(()=>{}).finally(ui)};
 const shape=()=>hero.classList.toggle('tall',v.videoHeight>v.videoWidth),lost=()=>root.classList.add('novid');
 v.onloadedmetadata=shape;v.onerror=lost;
@@ -618,7 +630,7 @@ const word=()=>{const W=DATA.words||[],sp=innerWidth<=760;
  let f=parseFloat(getComputedStyle(a).fontSize);const min=sp?14:17;while(a.scrollWidth>a.clientWidth&&f>min)a.style.fontSize=(f=Math.max(min,f-.5))+'px';if(a.scrollWidth>a.clientWidth)a.classList.add('wrap');
  // 題名・ボタン・ほかの言葉と重ならない場所だけを選ぶ
  const R=e=>{const g=document.createRange();g.selectNodeContents(e);return g.getBoundingClientRect()},H=hero.getBoundingClientRect(),W2=a.offsetWidth,H2=a.offsetHeight;
- const busy=[...document.querySelectorAll('#home>div:not(#words)>*,#home nav button')].map(e=>e.matches('a,button')?e.getBoundingClientRect():R(e)).concat([...box.children].filter(e=>e!==a).map(e=>({left:H.left+e.offsetLeft,top:H.top+e.offsetTop,right:H.left+e.offsetLeft+e.offsetWidth,bottom:H.top+e.offsetTop+e.offsetHeight})));
+ const busy=[...document.querySelectorAll('#home>div:not(#words)>*,#home nav button,#now')].map(e=>e.matches('a,button')?e.getBoundingClientRect():R(e)).concat([...box.children].filter(e=>e!==a).map(e=>({left:H.left+e.offsetLeft,top:H.top+e.offsetTop,right:H.left+e.offsetLeft+e.offsetWidth,bottom:H.top+e.offsetTop+e.offsetHeight})));
  // スマホは画面の高さがまちまちなので、毎回ちがう候補を60か所つくって選ぶ
  const ok=(sp?Array.from({length:60},()=>[2+Math.random()*Math.max(0,97-100*W2/H.width-2),2+Math.random()*50]):[...SPOT.pc,...Array.from({length:40},(_,i)=>[4+Math.random()*Math.max(0,93-100*W2/H.width),i%2?3+Math.random()*13:58+Math.random()*24])]).filter(q=>{const l=H.left+H.width*q[0]/100,t=H.top+H.height*q[1]/100;return q+''!==lastSpot&&l+W2<H.right-8&&t+H2+16<(sp?busy[0].top:H.bottom)&&!busy.some(b=>l<b.right+10&&b.left-10<l+W2&&t-(sp?4:18)<b.bottom&&b.top<t+H2+(sp?10:20))});
  if(!ok.length){a.remove();bag.push(w);return}
